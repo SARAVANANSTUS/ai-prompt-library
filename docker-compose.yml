@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: promptdb
+      POSTGRES_USER: promptuser
+      POSTGRES_PASSWORD: promptpass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # Redis cache (for view counts)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # Django backend
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_DB: promptdb
+      POSTGRES_USER: promptuser
+      POSTGRES_PASSWORD: promptpass
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DEBUG: "True"
+    depends_on:
+      - postgres
+      - redis
+
+  # Angular frontend
+  frontend:
+    build: ./frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
